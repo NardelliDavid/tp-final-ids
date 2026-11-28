@@ -11,6 +11,7 @@ TIEMPO_EXPIRACION = 3600  # Duración del token en segundos
 
 # Registro de usuarios (POST /auth/registro)
 def registrar_usuario(nombre, email, password):
+    # Transforma la contraseña en un hash irreversible con sal aleatoria antes de guardarla en MySQL.
     password_encriptada = generate_password_hash(password)
 
     try:
@@ -42,7 +43,8 @@ def autenticar_usuario(email, password):
 
         if usuario:
             db_id, db_nombre, db_email, db_password_hash, db_rol = usuario
-
+            
+            # Compara la contraseña escrita contra el hash guardado en MySQL sin desencriptarlo
             if check_password_hash(db_password_hash, password):
                 # Firma el email con la hora actual (dumps) y una sal específica para auth
                 token_real = serializador.dumps(db_email, salt="auth-salt")
@@ -74,6 +76,7 @@ def verificar_token(auth_header):
         token = auth_header.split(" ")[1] if "Bearer " in auth_header else auth_header
 
         # Verifica la firma y comprueba que no haya superado max_age (en segundos)
+        # serializador.loads verifica que nadie halla alterado el token y que no haya pasado mas de 1 hora
         email = serializador.loads(token, salt="auth-salt", max_age=TIEMPO_EXPIRACION)
         return email
     except (SignatureExpired, BadSignature, Exception):

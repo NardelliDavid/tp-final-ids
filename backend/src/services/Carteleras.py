@@ -8,6 +8,7 @@ from src.repositories.Carteleras import obtener_funciones_pelicula
 
 # GET /cartelera
 def listar_cartelera():
+    # trae las peliculas activas desde repositories (desde la consulta MySQL)
     peliculas = obtener_cartelera()
 
     respuesta = []
