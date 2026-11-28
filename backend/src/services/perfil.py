@@ -110,7 +110,7 @@ def consultar_historial_usuario(email_usuario):
             JOIN peliculas p ON f.pelicula_id = p.id
             JOIN salas s ON f.sala_id = s.id
             WHERE c.usuario_id = %s
-            GROUP BY c.id
+            GROUP BY c.id, c.fecha, c.estado, c.total, p.titulo, s.local, s.nombre, f.inicio
         """
         cursor.execute(query_compras, (usuario_id,))
         compras_raw = cursor.fetchall()
