@@ -50,7 +50,7 @@ def butaca_esta_ocupada(funcion_id, fila, columna):
 
     return ocupada
 
-
+# se mantiene la logica del negocio en repositories (start_transaction con FOR UPDATE) para garantizar la atomicidad
 def registrar_compra(email_usuario, funcion_id, butacas, servicios):
     conn = conexion()
     cursor = conn.cursor(dictionary=True)
@@ -60,7 +60,7 @@ def registrar_compra(email_usuario, funcion_id, butacas, servicios):
 
     try:
         conn.start_transaction() #conn.start_transaction(): Inicia una transacción que agrupa varias operaciones SQL, permitiendo confirmar todos los cambios juntos con commit() o deshacerlos con rollback() si ocurre un error, evitando que la compra quede registrada parcialmente.
-
+        # la funcion FOR UPDATE se usa para evitar la compra de 2 entradas al mismo tiempo
         # Bloquea esta función hasta confirmar o cancelar la compra.
         cursor.execute("""
             SELECT id, precio, inicio, estado

@@ -1,4 +1,5 @@
 
+# consultas MySQL
 from db.conexion_db import conexion
 
 
