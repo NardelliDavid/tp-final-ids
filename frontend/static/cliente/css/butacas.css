@@ -1,0 +1,80 @@
+.compra {
+    width: min(92%, 820px);
+    margin: 32px auto;
+    color: #fff;
+    font-family: Arial, sans-serif;
+}
+
+.grilla-butacas {
+    display: grid;
+    grid-template-columns: repeat(var(--columnas), minmax(44px, 1fr));
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 4px 12px;
+}
+
+.butaca {
+    position: relative;
+}
+
+.butaca input {
+    position: absolute;
+    opacity: 0;
+}
+
+.butaca span {
+    display: grid;
+    min-height: 44px;
+    place-items: center;
+    background: #35465d;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.butaca input:checked + span {
+    background: #efb443;
+    color: #111827;
+    font-weight: bold;
+}
+
+.butaca input:focus-visible + span {
+    outline: 2px solid #efb443;
+    outline-offset: 2px;
+}
+
+.butaca input:disabled + span {
+    background: #182232;
+    color: #8c9bae;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.cantidad-servicio {
+    display: block;
+    width: 64px;
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid #8c9bae;
+    border-radius: 6px;
+    background: #121824;
+    color: #fff;
+}
+
+.confirmar-compra {
+    margin-top: 24px;
+}
+
+.volver-cartelera {
+    display: inline-block;
+    margin: 12px 0 20px;
+    padding: 10px 16px;
+    border-radius: 6px;
+    background: #35465d;
+    color: #fff;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.volver-cartelera:hover {
+    background: #465c78;
+}
