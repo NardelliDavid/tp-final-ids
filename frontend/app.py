@@ -1,3 +1,5 @@
+#Arranca el servidor Flask en el puerto 5001, configura la clave secreta 
+#para encriptar las cookies de sesión (app.secret_key) y registra todos los Blueprints del frontend
 from flask import Flask, redirect, url_for, render_template
 
 from blueprints.peliculas import peliculas_bp
