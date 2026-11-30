@@ -1,3 +1,4 @@
+#Contiene funciones auxiliares reutilizables 
 from flask import session
 
 def verificar_administrador(token):
