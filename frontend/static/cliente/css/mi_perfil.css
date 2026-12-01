@@ -119,6 +119,13 @@ body {
     font-weight: 600;
     cursor: pointer;
 }
+
+.mensaje-perfil {
+    font-weight: bold;
+    font-style: italic;
+    color: rgb(0, 191, 255);
+}
+
 /*tarjeta peliculas vistas*/
 .pelicula-item {
     display: flex;
@@ -273,10 +280,4 @@ body {
     .fila-compra {
         min-width: 720px;
     }
-}
-
-.mensaje-perfil {
-    font-weight: bold;
-    font-style: italic;
-    color: rgb(0, 191, 255);
 }
