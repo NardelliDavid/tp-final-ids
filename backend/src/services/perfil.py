@@ -1,29 +1,29 @@
 from werkzeug.security import check_password_hash, generate_password_hash
-from db.conexion_db import conexion
+# Importamos las funciones de acceso a datos desde repositories para mantener
+from ..repositories.perfil import (
+    buscar_usuario_por_email,
+    actualizar_password_usuario,
+    actualizar_nombre_usuario,
+    obtener_compras_usuario,
+    obtener_entradas_compra,
+    obtener_servicios_compra,
+    obtener_peliculas_vistas,
+)
 
 
-# Lógica del endpoint GET /usuarios/me (Obtener los datos del perfil del usuario actual)
+# Lógica del endpoint GET /usuarios/me (Consulta de perfil)
 def consultar_datos_perfil(email_usuario):
     try:
-        conn = conexion()
-        cursor = conn.cursor()
-
-        # Busca en la BD los datos del dueño de ese email
-        query = "SELECT id, nombre, email, rol FROM usuarios WHERE email = %s"
-        cursor.execute(query, (email_usuario,))
-        usuario = cursor.fetchone()
-
-        cursor.close()
-        conn.close()
-
+        # Buscamos al usuario en la BD usando el email extraído del token validado
+        usuario = buscar_usuario_por_email(email_usuario)
         if usuario:
-            db_id, db_nombre, db_email, db_rol = usuario
-            # Retorna la estructura exacta que te pide la captura (Salida 200)
+            # SEGURIDAD: Armamos un diccionario limpio devolviendo solo datos públicos
+            # del usuario; nunca exponemos 'password_hash' en la respuesta JSON
             return {
-                "id": db_id,
-                "nombre": db_nombre,
-                "email": db_email,
-                "rol": db_rol
+                "id": usuario["id"],
+                "nombre": usuario["nombre"],
+                "email": usuario["email"],
+                "rol": usuario["rol"]
             }, 200
 
         return {"mensaje": "Usuario no encontrado"}, 404
@@ -31,144 +31,76 @@ def consultar_datos_perfil(email_usuario):
         return {"mensaje": "Hubo un error al conectar con la base de datos"}, 500
 
 
-# Lógica del endpoint PATCH /usuarios/me (Modificar campos editables: nombre o contraseña)
+# Lógica del endpoint PATCH /usuarios/me (Actualización parcial de datos)
+# Se usa PATCH (y no PUT) para modificar parcialmente solo el nombre, o solo clave o ambos
 def actualizar_datos_perfil(email_usuario, nombre_nuevo, pwd_actual, pwd_nueva):
     try:
-        conn = conexion()
-        cursor = conn.cursor()
-
-        # Obtiene primero los datos actuales guardados en la BD
-        query_select = "SELECT id, password_hash FROM usuarios WHERE email = %s"
-        cursor.execute(query_select, (email_usuario,))
-        usuario = cursor.fetchone()
-
+        usuario = buscar_usuario_por_email(email_usuario)
         if not usuario:
-            cursor.close()
-            conn.close()
             return {"mensaje": "Usuario no encontrado"}, 404
 
-        db_id, db_password_hash = usuario
-
-        # CASO A: El usuario quiere actualizar su Contraseña
+        # CASO A: Cambio de contraseña
         if pwd_nueva:
-            # Regla estricta del enunciado: Para cambiarla obliga a enviar la actual
+            # Regla de seguridad: exige ingresar la contraseña actual antes de cambiarla
             if not pwd_actual:
-                cursor.close()
-                conn.close()
                 return {"mensaje": "Para cambiar la contraseña hay que enviar la actual"}, 400
 
-            # Verifica si la contraseña actual escrita coincide con el hash almacenado
-            if not check_password_hash(db_password_hash, pwd_actual):
-                cursor.close()
-                conn.close()
+            # Compara la clave escrita contra el hash guardado en MySQL sin desencriptarlo
+            if not check_password_hash(usuario["password_hash"], pwd_actual):
                 return {"mensaje": "La contraseña actual es incorrecta"}, 401
 
-            # Si es válida, encriptamos la nueva de forma segura
+            # Encriptamos la nueva contraseña (función unidireccional con sal) antes de guardar
             nuevo_hash = generate_password_hash(pwd_nueva)
-            query_update = "UPDATE usuarios SET password_hash = %s WHERE id = %s"
-            cursor.execute(query_update, (nuevo_hash, db_id))
+            actualizar_password_usuario(usuario["id"], nuevo_hash)
 
-        # CASO B: El usuario quiere actualizar solo su Nombre
+        # CASO B: Cambio de nombre (independiente del cambio de contraseña)
         if nombre_nuevo:
-            query_update = "UPDATE usuarios SET nombre = %s WHERE id = %s"
-            cursor.execute(query_update, (nombre_nuevo, db_id))
+            actualizar_nombre_usuario(usuario["id"], nombre_nuevo)
 
-        conn.commit()
-        cursor.close()
-        conn.close()
-
-        return {"mensaje": "El usuario se a actualizado."}, 200
+        return {"mensaje": "El usuario se ha actualizado."}, 200
     except Exception:
         return {"mensaje": "Datos inválidos."}, 400
 
 
-# Lógica del endpoint GET /usuarios/me/historial (Reunir compras y películas vistas)
+# Lógica del endpoint GET /usuarios/me/historial (Ensamblado de compras y películas vistas)
 def consultar_historial_usuario(email_usuario):
     try:
-        conn = conexion()
-        # Indica dictionary=True para que devuelva las filas estructuradas como JSON nativo
-        cursor = conn.cursor(dictionary=True)
-
-        # Primero localiza el ID numérico de nuestro usuario mediante su email
-        cursor.execute("SELECT id FROM usuarios WHERE email = %s", (email_usuario,))
-        user_res = cursor.fetchone()
-        if not user_res:
-            cursor.close()
-            conn.close()
+        usuario = buscar_usuario_por_email(email_usuario)
+        if not usuario:
             return {"mensaje": "Usuario no encontrado"}, 404
 
-        usuario_id = user_res['id']
-
-        # Une las tablas necesarias usando JOINs para armar el mapa del enunciado
-        query_compras = """
-            SELECT 
-                c.id, c.fecha, c.estado, c.total,
-                p.titulo AS pelicula, s.local, s.nombre AS sala, f.inicio
-            FROM compras c
-            JOIN entradas e ON c.id = e.compra_id
-            JOIN funciones f ON e.funcion_id = f.id
-            JOIN peliculas p ON f.pelicula_id = p.id
-            JOIN salas s ON f.sala_id = s.id
-            WHERE c.usuario_id = %s
-            GROUP BY c.id, c.fecha, c.estado, c.total, p.titulo, s.local, s.nombre, f.inicio
-        """
-        cursor.execute(query_compras, (usuario_id,))
-        compras_raw = cursor.fetchall()
-
+        # Traemos las compras base y las enriquecemos con sus entradas y combos asociados
+        compras_raw = obtener_compras_usuario(usuario["id"])
         lista_compras_final = []
+
         for c in compras_raw:
-            compra_id = c['id']
-
-            # Busca qué butacas se compraron asociadas a este número de compra
-            cursor.execute("SELECT fila, columna FROM entradas WHERE compra_id = %s", (compra_id,))
-            entradas = cursor.fetchall()
-            # Las formateamos como pide tu captura: ["c7", "c8"]
+            compra_id = c["id"]
+            entradas = obtener_entradas_compra(compra_id)
+            # Formateamos las butacas a una lista legible para el frontend (ej. ["c7", "c8"])
             butacas = [f"c{e['columna']}" for e in entradas]
+            servicios = obtener_servicios_compra(compra_id)
 
-            # Busca qué servicios adicionales (Combos/Comida) se compraron
-            query_servicios = """
-                SELECT s.nombre, cs.cantidad 
-                FROM compra_servicios cs
-                JOIN servicios s ON cs.servicio_id = s.id
-                WHERE cs.compra_id = %s
-            """
-            cursor.execute(query_servicios, (compra_id,))
-            servicios = cursor.fetchall()
-
-            # Estructura de la compra individual idéntica a tu guía de salida
+            # SERIALIZACIÓN JSON: Convertimos objetos 'datetime' a texto estándar (.isoformat)
+            # y 'Decimal' de MySQL a número decimal nativo (float) para evitar errores en jsonify
             lista_compras_final.append({
                 "id": compra_id,
-                "fecha": c['fecha'].isoformat() if c['fecha'] else "",
-                "estado": c['estado'],
-                "pelicula": c['pelicula'],
-                "local": c['local'],
-                "sala": c['sala'],
-                "inicio": c['inicio'].isoformat() if c['inicio'] else "",
+                "fecha": c["fecha"].isoformat() if c["fecha"] else "",
+                "estado": c["estado"],
+                "pelicula": c["pelicula"],
+                "local": c["local"],
+                "sala": c["sala"],
+                "inicio": c["inicio"].isoformat() if c["inicio"] else "",
                 "butacas": butacas,
                 "servicios": servicios,
-                "total": float(c['total'])
+                "total": float(c["total"])
             })
 
-        # Una película figura como "vista" si el QR de la compra está validado (estado = 'utilizada')
-        query_vistas = """
-            SELECT DISTINCT p.id AS pelicula_id, p.titulo, p.poster_url, f.inicio AS fecha_funcion
-            FROM compras c
-            JOIN entradas e ON c.id = e.compra_id
-            JOIN funciones f ON e.funcion_id = f.id
-            JOIN peliculas p ON f.pelicula_id = p.id
-            WHERE c.usuario_id = %s AND c.estado = 'utilizada'
-        """
-        cursor.execute(query_vistas, (usuario_id,))
-        peliculas_vistas = cursor.fetchall()
-
+        # Regla de negocio: solo figuran como "vistas" las compras cuyo QR ya fue validado ('utilizada')
+        peliculas_vistas = obtener_peliculas_vistas(usuario["id"])
         for p in peliculas_vistas:
-            if p['fecha_funcion']:
-                p['fecha_funcion'] = p['fecha_funcion'].isoformat()
+            if p["fecha_funcion"]:
+                p["fecha_funcion"] = p["fecha_funcion"].isoformat()
 
-        cursor.close()
-        conn.close()
-
-        # Devolvemos la salida estructurada completa requerida
         return {
             "compras": lista_compras_final,
             "peliculas_vistas": peliculas_vistas

@@ -46,7 +46,7 @@ def autenticar_usuario(email, password):
             
             # Compara la contraseña escrita contra el hash guardado en MySQL sin desencriptarlo
             if check_password_hash(db_password_hash, password):
-                # Firma el email con la hora actual (dumps) y una sal específica para auth
+                # Firma el email con la hora actual (dumps) y una sal específica para auth (se arma el token)
                 token_real = serializador.dumps(db_email, salt="auth-salt")
 
                 return {
