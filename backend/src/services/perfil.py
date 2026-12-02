@@ -32,7 +32,6 @@ def consultar_datos_perfil(email_usuario):
 
 
 # Lógica del endpoint PATCH /usuarios/me (Actualización parcial de datos)
-# Se usa PATCH (y no PUT) para modificar parcialmente solo el nombre, o solo clave o ambos
 def actualizar_datos_perfil(email_usuario, nombre_nuevo, pwd_actual, pwd_nueva):
     try:
         usuario = buscar_usuario_por_email(email_usuario)
@@ -95,7 +94,7 @@ def consultar_historial_usuario(email_usuario):
                 "total": float(c["total"])
             })
 
-        # Regla de negocio: solo figuran como "vistas" las compras cuyo QR ya fue validado ('utilizada')
+        # Regla de negocio: solo figuran como "vistas" las compras cuyo QR ya fue validado 
         peliculas_vistas = obtener_peliculas_vistas(usuario["id"])
         for p in peliculas_vistas:
             if p["fecha_funcion"]:
