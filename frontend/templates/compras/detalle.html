@@ -1,0 +1,152 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compra {{ compra.id }} - Cine Paradiso</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin/css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin/css/servicios.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='cliente/css/detalle_compra.css') }}">
+</head>
+
+<body>
+    <main class="comprobante">
+        <header class="comprobante-cabecera">
+            <h1>Comprobante de compra</h1>
+
+            <span class="comprobante-estado">Compra #{{ compra.id }} · {{ compra.estado }}</span>
+        </header>
+
+        {% for mensaje in get_flashed_messages() %}
+            <p class="comprobante-mensaje" role="status">{{ mensaje }}</p>
+        {% endfor %}
+
+        <div class="comprobante-layout">
+            <div class="comprobante-principal">
+                {% if compra.funcion %}
+                    <section class="comprobante-seccion">
+                        <h2>Información de la función</h2>
+
+                        <div class="funcion-datos">
+                            <div class="dato">
+                                <small>Película</small>
+                                <strong>{{ compra.funcion.pelicula }}</strong>
+                            </div>
+
+                            <div class="dato">
+                                <small>Cine</small>
+                                <strong>{{ compra.funcion.local }}</strong>
+                            </div>
+
+                            <div class="dato">
+                                <small>Sala</small>
+                                <strong>{{ compra.funcion.sala }}</strong>
+                            </div>
+
+                            <div class="dato">
+                                <small>Fecha y hora</small>
+                                <strong>{{ compra.funcion.inicio | replace("T", " ") }}</strong>
+                            </div>
+                        </div>
+                    </section>
+                {% endif %}
+
+                <section class="comprobante-seccion">
+                    <h2>Entradas</h2>
+
+                    <div class="comprobante-lista">
+                        {% for entrada in compra.entradas %}
+                            <div class="comprobante-fila">
+                                <div class="entrada-nombre">
+                                    <strong>Butaca {{ entrada.butaca }}</strong>
+                                    <small>Entrada individual</small>
+                                </div>
+
+                                <span>${{ "%.2f" | format(entrada.precio) }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="comprobante-seccion">
+                    <h2>Servicios adicionales</h2>
+
+                    <div class="comprobante-lista">
+                        {% for servicio in compra.servicios %}
+                            <div class="comprobante-fila">
+                                <div class="servicio-nombre">
+                                    <strong>{{ servicio.nombre }}</strong>
+                                    <small>Cantidad: {{ servicio.cantidad }}</small>
+                                </div>
+
+                                <span>${{ "%.2f" | format(servicio.subtotal) }}</span>
+                            </div>
+                        {% else %}
+                            <p>No se incluyeron servicios adicionales.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+
+            <aside class="comprobante-resumen">
+                <section class="comprobante-seccion">
+                    <h2>Resumen de compra</h2>
+
+                    <div class="comprobante-fila">
+                        <span>Entradas</span>
+                        <span>{{ compra.entradas | length }}</span>
+                    </div>
+
+                    <div class="comprobante-fila">
+                        <span>Servicios</span>
+                        <span>{{ compra.servicios | length }}</span>
+                    </div>
+
+                    <div class="resumen-total">
+                        <span>Total de la compra</span>
+                        <strong>${{ "%.2f" | format(compra.total) }}</strong>
+                    </div>
+
+                    {% if compra.estado == "activa" and qr_imagen %}
+                        <div class="comprobante-qr">
+                            <h2>Tu código QR de ingreso</h2>
+
+                            <img
+                                src="data:image/png;base64,{{ qr_imagen }}"
+                                alt="Código QR de la compra {{ compra.id }}"
+                            >
+
+                            <p>Presentá este código QR al ingresar al cine. Es válido para la función correspondiente.</p>
+                        </div>
+                    {% endif %}
+
+                    {% if puede_cancelar %}
+                        <div class="comprobante-acciones">
+                            <form
+                                method="post"
+                                action="{{ url_for('compras.cancelar_compra', id_compra=compra.id) }}"
+                                onsubmit="return confirm('¿Querés cancelar esta compra completa?')"
+                            >
+                                <button class="boton-cancelar" type="submit">Cancelar compra</button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                    {% if compra.funcion %}
+                        <div class="comprobante-acciones">
+                            <a
+                                class="boton-volver"
+                                href="{{ url_for('compras.nueva_compra', funcion_id=compra.funcion.id) }}"
+                            >
+                                Volver a elegir butacas
+                            </a>
+                        </div>
+                    {% endif %}
+                </section>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>

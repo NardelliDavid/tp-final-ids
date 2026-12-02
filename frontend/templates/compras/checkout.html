@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Revisar compra - Cine Paradiso</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin/css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='cliente/css/checkout.css') }}">
+</head>
+
+<body>
+    <main class="checkout">
+        <h1>Revisá tu compra</h1>
+
+        {% for mensaje in get_flashed_messages() %}
+            <p role="status">{{ mensaje }}</p>
+        {% endfor %}
+
+        <div class="checkout-layout">
+            <div class="checkout-principal">
+                <section class="checkout-seccion">
+                    <h2>Información de la función</h2>
+
+                    <div class="funcion-datos">
+                        <div class="dato">
+                            <small>Película</small>
+                            <strong>{{ funcion.pelicula_titulo }}</strong>
+                        </div>
+
+                        <div class="dato">
+                            <small>Cine</small>
+                            <strong>{{ funcion.local }}</strong>
+                        </div>
+
+                        <div class="dato">
+                            <small>Sala</small>
+                            <strong>{{ funcion.sala_nombre }}</strong>
+                        </div>
+
+                        <div class="dato">
+                            <small>Fecha y hora</small>
+                            <strong>{{ funcion.inicio[8:10] }}/{{ funcion.inicio[5:7] }}/{{ funcion.inicio[0:4] }} · {{ funcion.inicio[11:16] }}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="checkout-seccion">
+                    <h2>Butacas seleccionadas</h2>
+
+                    <div class="butacas-lista">
+                        {% for butaca in butacas %}
+                            <span class="butaca-etiqueta">{{ butaca }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="checkout-fila checkout-subtotal">
+                        <span>{{ butacas|length }} entradas</span>
+                        <span>${{ "%.2f"|format(total_entradas) }}</span>
+                    </div>
+                </section>
+
+                <section class="checkout-seccion">
+                    <h2>Servicios adicionales</h2>
+
+                    {% if servicios %}
+                        {% for servicio in servicios %}
+                            <div class="checkout-fila">
+                                <div class="servicio-detalle">
+                                    <strong>{{ servicio.nombre }}</strong>
+                                    <small>{{ servicio.cantidad }} × ${{ "%.2f"|format(servicio.precio) }}</small>
+                                </div>
+
+                                <span>${{ "%.2f"|format(servicio.subtotal) }}</span>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>No seleccionaste servicios adicionales.</p>
+                    {% endif %}
+
+                    <div class="checkout-fila checkout-subtotal">
+                        <span>Subtotal de servicios</span>
+                        <span>${{ "%.2f"|format(total_servicios) }}</span>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="checkout-resumen">
+                <section class="checkout-seccion">
+                    <h2>Resumen de compra</h2>
+
+                    <div class="checkout-fila">
+                        <span>Entradas</span>
+                        <span>${{ "%.2f"|format(total_entradas) }}</span>
+                    </div>
+
+                    <div class="checkout-fila">
+                        <span>Servicios</span>
+                        <span>${{ "%.2f"|format(total_servicios) }}</span>
+                    </div>
+
+                    <div class="checkout-total">
+                        <span>Total</span>
+                        <strong>${{ "%.2f"|format(total) }}</strong>
+                    </div>
+
+                    <p class="checkout-aclaracion">El importe definitivo será calculado y validado al confirmar la compra.</p>
+
+                    <div class="checkout-botones">
+                        <a class="volver"
+                           href="{{ url_for('compras.nueva_compra', funcion_id=funcion.id) }}">
+                            Volver a modificar
+                        </a>
+
+                        <form method="post"
+                              action="{{ url_for('compras.finalizar_compra', funcion_id=funcion.id) }}">
+
+                            <button class="confirmar" type="submit">Confirmar compra</button>
+                        </form>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>

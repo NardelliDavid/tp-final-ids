@@ -1,0 +1,7 @@
+# archivos a ignorar
+venv
+.venv
+__pycache__/
+*.py[cod]
+.env
+.vscode/
