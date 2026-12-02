@@ -24,7 +24,7 @@ def mi_perfil():
             headers=headers,
             timeout=5
         )
-
+        # si el token vence y el backend envia un 401 el front limpia la secion y redirije al login
         if resp_perfil.status_code == 401:
             session.clear()
             return redirect(url_for("auth.login"))

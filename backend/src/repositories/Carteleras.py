@@ -25,6 +25,8 @@ def obtener_cartelera():
     """
 
     cursor.execute(consulta)
+    #fetchall : Trae todos los registros que coincidieron con la consulta adentro 
+    # de una lista como todas las películas de la cartelera o todas las compras de un usuario
     peliculas = cursor.fetchall()
 
     # se cierran para liberar memoria y no agotar el límite de conexiones de la base de datos
@@ -91,6 +93,7 @@ def obtener_pelicula(pelicula_id):
     """
 
     cursor.execute(consulta, (pelicula_id,))
+    # fetchoneTrae 1 solo registro (una única fila) ej: un usuario por su email o una película por su ID
     pelicula = cursor.fetchone()
 
     cursor.close()

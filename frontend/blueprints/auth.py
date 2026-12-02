@@ -1,4 +1,5 @@
-import requests
+# inicio de secion 
+import requests #libreria que sirve para comunicarse por red con el backend
 from flask import (Blueprint, render_template, request, session,
                    redirect, url_for)
 from config import BACKEND_URL

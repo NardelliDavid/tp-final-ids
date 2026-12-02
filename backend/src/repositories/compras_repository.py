@@ -59,9 +59,12 @@ def registrar_compra(email_usuario, funcion_id, butacas, servicios):
     codigo = 500
 
     try:
-        conn.start_transaction() #conn.start_transaction(): Inicia una transacción que agrupa varias operaciones SQL, permitiendo confirmar todos los cambios juntos con commit() o deshacerlos con rollback() si ocurre un error, evitando que la compra quede registrada parcialmente.
-        # la funcion FOR UPDATE se usa para evitar la compra de 2 entradas al mismo tiempo
+        #conn.start_transaction(): Inicia una transacción que agrupa varias operaciones SQL, 
+        # permitiendo confirmar todos los cambios juntos con commit() o deshacerlos con rollback() 
+        # si ocurre un error, evitando que la compra quede registrada parcialmente.
+        conn.start_transaction()
         # Bloquea esta función hasta confirmar o cancelar la compra.
+        # el for update pone en cola a personas que quieren comprar al mismo tiempo
         cursor.execute("""
             SELECT id, precio, inicio, estado
             FROM funciones
@@ -123,7 +126,7 @@ def registrar_compra(email_usuario, funcion_id, butacas, servicios):
                     servicios_para_guardar = []
                     servicio_invalido = False
 
-                    # Los precios se consultan en MySQL, no en el JSON.
+                    # Los precios se consultan en MySQL
                     for servicio in servicios:
                         cursor.execute("""
                             SELECT id, precio
